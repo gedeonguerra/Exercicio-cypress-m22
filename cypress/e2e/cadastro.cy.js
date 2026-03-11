@@ -1,15 +1,19 @@
-// cypress/e2e/cadastro.cy.js
-// Suite 1: Fluxo de criação de conta — utilizando Page Objects
 
 import RegisterPage from '../pages/RegisterPage'
 import LoginPage from '../pages/LoginPage'
 
-// Gera e-mail único para evitar conflito de usuário já cadastrado
-const timestamp = Date.now()
-const uniqueEmail = `testuser_${timestamp}@teste.com`
-const validPassword = 'Senha@12345'
+// E-mail único gerado dinamicamente para evitar conflito
+const uniqueEmail = `testuser_${Date.now()}@teste.com`
 
 describe('Fluxo de Criação de Conta', () => {
+
+  // Carrega os dados de usuário do fixture de forma dinâmica
+  let usuario
+  before(() => {
+    cy.fixture('usuarios').then((dados) => {
+      usuario = dados.valido
+    })
+  })
 
   describe('Registro de novo usuário', () => {
 
@@ -27,27 +31,27 @@ describe('Fluxo de Criação de Conta', () => {
     })
 
     it('Deve exibir erro ao tentar registrar com e-mail inválido', () => {
-      RegisterPage.navigate()
-      RegisterPage.fillEmail('emailinvalido')
-      RegisterPage.fillPassword(validPassword)
-      RegisterPage.submit()
-      RegisterPage.emailInput.then(($el) => {
-        expect($el[0].validationMessage).to.not.be.empty
+      cy.fixture('usuarios').then(({ invalido }) => {
+        RegisterPage.navigate()
+        RegisterPage.fillEmail(invalido.email)
+        RegisterPage.fillPassword(invalido.password)
+        RegisterPage.submit()
+        RegisterPage.emailInput.then(($el) => {
+          expect($el[0].validationMessage).to.not.be.empty
+        })
       })
     })
 
     it('Deve criar uma conta com dados válidos e redirecionar para a dashboard', () => {
       RegisterPage.navigate()
-      RegisterPage.register(uniqueEmail, validPassword)
-      // Após cadastro com sucesso, WooCommerce redireciona para minha-conta
+      RegisterPage.register(uniqueEmail, usuario.password)
       cy.url().should('include', '/minha-conta')
       RegisterPage.dashboardGreeting.should('be.visible')
     })
 
     it('Deve exibir erro ao tentar registrar com e-mail já cadastrado', () => {
-      // Tenta cadastrar o mesmo e-mail novamente
       RegisterPage.navigate()
-      RegisterPage.register(uniqueEmail, validPassword)
+      RegisterPage.register(uniqueEmail, usuario.password)
       RegisterPage.errorMessage.should('be.visible')
     })
 
@@ -63,24 +67,24 @@ describe('Fluxo de Criação de Conta', () => {
     })
 
     it('Deve exibir erro ao tentar logar com credenciais inválidas', () => {
-      LoginPage.navigate()
-      LoginPage.login('usuario_inexistente@teste.com', 'senhaerrada')
-      LoginPage.errorMessage.should('be.visible')
+      cy.fixture('usuarios').then(({ inexistente }) => {
+        LoginPage.navigate()
+        LoginPage.login(inexistente.email, inexistente.password)
+        LoginPage.errorMessage.should('be.visible')
+      })
     })
 
     it('Deve logar com sucesso com credenciais válidas', () => {
       LoginPage.navigate()
-      LoginPage.login(uniqueEmail, validPassword)
+      LoginPage.login(uniqueEmail, usuario.password)
       cy.url().should('include', '/minha-conta')
       LoginPage.myAccountTitle.should('be.visible')
     })
 
     it('Deve fazer logout com sucesso', () => {
-      // Login primeiro
       LoginPage.navigate()
-      LoginPage.login(uniqueEmail, validPassword)
+      LoginPage.login(uniqueEmail, usuario.password)
       cy.url().should('include', '/minha-conta')
-      // Logout
       LoginPage.logoutLink.click()
       cy.url().should('include', '/minha-conta')
       LoginPage.loginButton.should('be.visible')

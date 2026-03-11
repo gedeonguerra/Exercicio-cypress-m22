@@ -1,40 +1,19 @@
-// cypress/support/commands.js
 
-Cypress.Commands.add('adicionarAoCarrinho', (productUrl) => {
-  cy.visit(productUrl)
-
-  // Seleciona variações pelo select oculto (mais confiável no WooCommerce)
-  cy.get('select[name="attribute_size"]').select('XS', { force: true })
-  cy.get('select[name="attribute_color"]').select('Blue', { force: true })
-
-  cy.wait(500)
-
-  cy.get('.single_add_to_cart_button').click({ force: true })
-
-  cy.wait(1000)
-
-  cy.visit('/carrinho/')
-  cy.get('.cart_item').should('have.length.greaterThan', 0)
+// ─── Cookie obrigatório para a versão v2 da API ──────────────────────────────
+Cypress.Commands.add('setCookieV2', () => {
+  cy.setCookie('ebacStoreVersion', 'v2')
 })
 
-Cypress.Commands.add('limparCarrinho', () => {
-  cy.visit('/carrinho/')
-  cy.get('body').then(($body) => {
-    if ($body.find('.remove').length > 0) {
-      cy.get('.remove').each(($btn) => {
-        cy.wrap($btn).click({ force: true })
-        cy.wait(500)
-      })
-    }
+// ─── Pegar userId temporário da aplicação ────────────────────────────────────
+Cypress.Commands.add('getTempUserId', () => {
+  return cy.request('GET', '/public/getTempUserId').then((res) => {
+    return res.body.userId ?? res.body._id ?? res.body
   })
 })
 
-Cypress.Commands.add('verificarItemNoCarrinho', (nomeItem) => {
-  cy.visit('/carrinho/')
-  cy.get('.cart_item .product-name').should('contain', nomeItem)
-})
-
+// ─── Preencher formulário de checkout (WooCommerce) ──────────────────────────
 Cypress.Commands.add('preencherCheckout', (dados) => {
+  cy.setCookieV2()
   cy.visit('/checkout/')
   cy.get('#billing_first_name').clear().type(dados.firstName)
   cy.get('#billing_last_name').clear().type(dados.lastName)
@@ -43,13 +22,4 @@ Cypress.Commands.add('preencherCheckout', (dados) => {
   cy.get('#billing_postcode').clear().type(dados.postcode)
   cy.get('#billing_phone').clear().type(dados.phone)
   cy.get('#billing_email').clear().type(dados.email)
-
-  cy.get('body').then(($body) => {
-    if ($body.find('#billing_state').length > 0) {
-      const $el = $body.find('#billing_state')
-      if ($el.is('select')) {
-        cy.get('#billing_state').select(dados.state || 'SP', { force: true })
-      }
-    }
-  })
 })
