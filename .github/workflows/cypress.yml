@@ -41,10 +41,6 @@ jobs:
           headed: false
         continue-on-error: true
 
-      - name: Generate HTML report
-        if: always()
-        run: npx mochawesome-merge "cypress/reports/html/*.json" -o cypress/reports/mochawesome.json && npx marge cypress/reports/mochawesome.json --reportDir cypress/reports/html --inline
-
       - name: Upload Pages artifact
         if: always()
         uses: actions/upload-pages-artifact@v3
