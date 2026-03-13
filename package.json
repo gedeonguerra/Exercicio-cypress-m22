@@ -12,5 +12,11 @@
   "type": "commonjs",
   "devDependencies": {
     "cypress": "^15.11.0"
+  },
+  "devDependencies": {
+    "cypress": "^15.11.0",
+    "cypress-mochawesome-reporter": "^3.8.2",
+    "mochawesome-merge": "^4.3.0",
+    "mochawesome-report-generator": "^6.2.0"
   }
 }
